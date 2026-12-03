@@ -63,6 +63,7 @@ add_executable(FlightGame
     src/progress_store.cpp
     src/safe_area.cpp
     src/settings.cpp
+    src/takeoff_hint.cpp
     src/touch_layout.cpp
     src/objects/glb_nodes.cpp
     src/objects/break_data.cpp
@@ -165,6 +166,11 @@ if(NOT EMSCRIPTEN AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     add_executable(TouchLayoutTests tests/touch_layout_tests.cpp src/touch_layout.cpp)
     target_include_directories(TouchLayoutTests PRIVATE src)
     add_test(NAME TouchLayoutTests COMMAND TouchLayoutTests)
+
+    add_executable(TakeoffHintTests tests/takeoff_hint_tests.cpp src/takeoff_hint.cpp src/flight.cpp src/level_def.cpp)
+    target_include_directories(TakeoffHintTests PRIVATE src)
+    target_link_libraries(TakeoffHintTests PRIVATE raylib)
+    add_test(NAME TakeoffHintTests COMMAND TakeoffHintTests)
 
     add_executable(BreakupTests tests/breakup_tests.cpp src/objects/debris.cpp src/objects/plane.cpp
         src/objects/break_data.cpp src/objects/glb_nodes.cpp src/flight.cpp src/level_def.cpp)
