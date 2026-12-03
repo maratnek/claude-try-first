@@ -57,12 +57,12 @@ const char *kOutlineVertex = GLSL_HEAD
     VS_IN " vec3 vertexPosition;\n"
     VS_IN " vec3 vertexNormal;\n"
     "uniform mat4 mvp;\n"
-    "uniform float widthNdc;\n"
+    "uniform vec2 widthAspect;\n"
     "void main() {\n"
     "    vec4 clip = mvp*vec4(vertexPosition, 1.0);\n"
     "    vec4 clipN = mvp*vec4(vertexNormal, 0.0);\n"
-    "    vec2 dir = clipN.xy;\n"
-    "    if (dot(dir, dir) > 1e-8) clip.xy += normalize(dir)*widthNdc*clip.w;\n"
+    "    vec2 dir = clipN.xy*vec2(widthAspect.y, 1.0);\n"
+    "    if (dot(dir, dir) > 1e-8) clip.xy += normalize(dir)*vec2(1.0/widthAspect.y, 1.0)*widthAspect.x*clip.w;\n"
     "    gl_Position = clip;\n"
     "}\n";
 
@@ -84,7 +84,7 @@ void LoadPlaneLook(PlaneLook &look) {
 
     look.outline = LoadShaderFromMemory(kOutlineVertex, kOutlineFragment);
     look.outlineLoaded = look.outline.id > 0 && look.outline.id != rlGetShaderIdDefault();
-    if (look.outlineLoaded) look.outlineWidthLoc = GetShaderLocation(look.outline, "widthNdc");
+    if (look.outlineLoaded) look.outlineWidthLoc = GetShaderLocation(look.outline, "widthAspect");
 }
 
 void UnloadPlaneLook(PlaneLook &look, Model &model) {
@@ -116,8 +116,8 @@ bool PlaneOutlineActive(const PlaneLook &look, const GraphicsSettings &gfx) {
 }
 
 void BeginPlaneOutline(PlaneLook &look, Model &model) {
-    float width = 0.007f;
-    SetShaderValue(look.outline, look.outlineWidthLoc, &width, SHADER_UNIFORM_FLOAT);
+    float widthAspect[2] = {0.007f, (float)GetScreenWidth() / (float)GetScreenHeight()};
+    SetShaderValue(look.outline, look.outlineWidthLoc, widthAspect, SHADER_UNIFORM_VEC2);
     for (int i = 0; i < model.materialCount; i++) model.materials[i].shader = look.outline;
     rlDrawRenderBatchActive();
     rlSetCullFace(RL_CULL_FACE_FRONT);
