@@ -13,6 +13,21 @@ SettingsButtons LayoutSettingsButtons(float screenWidth, float safeRight, float 
     return b;
 }
 
+DriveButtons LayoutDriveButtons(float screenWidth, float screenHeight, float safeRight, float safeBottom) {
+    const float size = 100.0f, margin = 20.0f, gap = 12.0f, brakeW = 120.0f;
+    const float x = screenWidth - safeRight - size - margin;
+    const float downY = screenHeight - safeBottom - size - margin;
+    DriveButtons b;
+    b.throttleUp = {x, downY - size - margin, size, size};
+    b.throttleDown = {x, downY, size, size};
+    b.brake = {x - gap - brakeW, downY, brakeW, size};
+    return b;
+}
+
 bool TouchBoxContains(const TouchBox &box, float px, float py) {
     return px >= box.x && px < box.x + box.w && py >= box.y && py < box.y + box.h;
+}
+
+bool BrakeButtonActive(bool touchUsed, bool endButtonsActive) {
+    return touchUsed && !endButtonsActive;
 }

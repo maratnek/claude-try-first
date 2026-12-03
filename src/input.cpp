@@ -7,20 +7,13 @@ namespace {
 
 constexpr float kStickRadius = 80.0f;
 constexpr float kStickDeadzone = 0.15f;
-constexpr float kButtonSize = 100.0f;
-constexpr float kButtonMargin = 20.0f;
 
-Rectangle ThrottleUpRect() {
+DriveButtons DriveRects() {
     SafeArea sa = GetSafeArea();
-    return {GetScreenWidth() - sa.right - kButtonSize - kButtonMargin,
-            GetScreenHeight() - sa.bottom - 2.0f * kButtonSize - 2.0f * kButtonMargin, kButtonSize, kButtonSize};
+    return LayoutDriveButtons((float)GetScreenWidth(), (float)GetScreenHeight(), sa.right, sa.bottom);
 }
 
-Rectangle ThrottleDownRect() {
-    SafeArea sa = GetSafeArea();
-    return {GetScreenWidth() - sa.right - kButtonSize - kButtonMargin,
-            GetScreenHeight() - sa.bottom - kButtonSize - kButtonMargin, kButtonSize, kButtonSize};
-}
+Rectangle ToRect(const TouchBox &b) { return {b.x, b.y, b.w, b.h}; }
 
 Rectangle RestartRect() {
     const float w = 220.0f, h = 60.0f, gap = 20.0f;
@@ -60,6 +53,7 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
     in.roll = KeyAxis(KEY_LEFT, KEY_RIGHT);
     in.yaw = KeyAxis(KEY_A, KEY_D);
     in.throttle = KeyAxis(KEY_W, KEY_S);
+    in.brake = IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_B);
     in.restart = IsKeyPressed(KEY_R);
     in.exit = IsKeyPressed(KEY_Q);
     in.menu = IsKeyPressed(KEY_M);
@@ -75,20 +69,26 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
     bool volUpTouched = false;
     float throttle = 0.0f;
     float halfWidth = GetScreenWidth() * 0.5f;
-    Rectangle up = ThrottleUpRect();
-    Rectangle down = ThrottleDownRect();
+    DriveButtons drive = DriveRects();
+    Rectangle up = ToRect(drive.throttleUp);
+    Rectangle down = ToRect(drive.throttleDown);
+    Rectangle brakeRect = ToRect(drive.brake);
+    bool brakeTouched = false;
+    bool brakeActive = BrakeButtonActive(state.touchUsed, endButtonsActive);
     Rectangle restartRect = RestartRect();
     Rectangle menuRect = MenuRect();
     SettingsButtons settings = SettingsRects();
 
     bool settingsClickable = settingsActive && (state.touchUsed || endButtonsActive);
     bool mouseDown = count == 0 && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
-    // The mouse only presses on-screen buttons; the stick and throttle stay touch-only.
+    // The mouse only presses on-screen buttons (BRAKE once drawn); the stick and throttle stay touch-only.
     for (int i = 0; i < count + (mouseDown ? 1 : 0); i++) {
         bool isTouch = i < count;
         Vector2 p = isTouch ? GetTouchPosition(i) : GetMousePosition();
         if (isTouch && CheckCollisionPointRec(p, up)) throttle += 1.0f;
         if (isTouch && CheckCollisionPointRec(p, down)) throttle -= 1.0f;
+        bool onBrake = brakeActive && CheckCollisionPointRec(p, brakeRect);
+        brakeTouched |= onBrake;
         if (endButtonsActive && CheckCollisionPointRec(p, restartRect)) restartTouched = true;
         if (endButtonsActive && CheckCollisionPointRec(p, menuRect)) menuTouched = true;
         bool onSettings = false;
@@ -101,7 +101,7 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
             volUpTouched |= u;
             onSettings = g || d || u;
         }
-        if (isTouch && !stickFound && !onSettings && p.x < halfWidth) {
+        if (isTouch && !stickFound && !onSettings && !onBrake && p.x < halfWidth) {
             stickFound = true;
             if (!state.stickActive) state.stickOrigin = p;
             state.stickPos = p;
@@ -118,6 +118,7 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
         in.roll = Clamp(in.roll + touchRoll, -1.0f, 1.0f);
     }
     in.throttle = Clamp(in.throttle + throttle, -1.0f, 1.0f);
+    in.brake = in.brake || brakeTouched;
 
     if (restartTouched && !state.restartHeld) in.restart = true;
     state.restartHeld = restartTouched;
@@ -179,8 +180,13 @@ void DrawTouchOverlay(const InputState &state, bool endButtonsShown, bool settin
         DrawCircleLinesV(hint, kStickRadius, line);
     }
 
-    Rectangle up = ThrottleUpRect();
-    Rectangle down = ThrottleDownRect();
+    DriveButtons drive = DriveRects();
+    Rectangle up = ToRect(drive.throttleUp);
+    Rectangle down = ToRect(drive.throttleDown);
+    Rectangle brake = ToRect(drive.brake);
+    DrawRectangleRec(brake, fill);
+    DrawRectangleLinesEx(brake, 2.0f, line);
+    DrawText("BRAKE", (int)(brake.x + (brake.width - MeasureText("BRAKE", 26)) * 0.5f), (int)(brake.y + brake.height * 0.5f - 13), 26, line);
     DrawRectangleRec(up, fill);
     DrawRectangleLinesEx(up, 2.0f, line);
     DrawText("+", (int)(up.x + up.width * 0.5f - 8), (int)(up.y + up.height * 0.5f - 20), 40, line);
