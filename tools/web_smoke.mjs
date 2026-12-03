@@ -104,7 +104,8 @@ for (let attempt = 1; attempt <= ENTER_ATTEMPTS && !log.some((l) => l.includes('
   if (attempt > 1) console.log(`Enter attempt ${attempt}: run started = ${log.some((l) => l.includes('RUN: started'))}`);
 }
 await page.waitForTimeout(PLAY_SETTLE_MS);
-console.log(`animation frames after Enter: ${await frames()}`);
+const framesAfterEnter = await frames();
+console.log(`animation frames after Enter: ${framesAfterEnter}`);
 const playShot = path.join(outDir, 'play-start.png');
 await page.screenshot({ path: playShot });
 const playFrame = await sampleFrame(playShot);
@@ -121,7 +122,9 @@ await page.waitForTimeout(PITCH_HOLD_MS);
 await page.keyboard.up('ArrowDown');
 await page.keyboard.up('w');
 await page.waitForTimeout(FLIGHT_SETTLE_MS);
-console.log(`animation frames after flight: ${await frames()}`);
+const flightFrames = await frames();
+console.log(`animation frames after flight: ${flightFrames}`);
+if (flightFrames - framesAfterEnter < 30) failures.push(`animation loop stalled during flight (${flightFrames - framesAfterEnter} frames in 11 s)`);
 const flightShot = path.join(outDir, 'flight.png');
 await page.screenshot({ path: flightShot });
 const flightFrame = await sampleFrame(flightShot);
