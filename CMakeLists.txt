@@ -57,6 +57,7 @@ add_executable(FlightGame
     src/flight.cpp
     src/input.cpp
     src/level.cpp
+    src/pause.cpp
     src/level_def.cpp
     src/menu.cpp
     src/progress.cpp
@@ -165,6 +166,10 @@ if(NOT EMSCRIPTEN AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     add_executable(TouchLayoutTests tests/touch_layout_tests.cpp src/touch_layout.cpp)
     target_include_directories(TouchLayoutTests PRIVATE src)
     add_test(NAME TouchLayoutTests COMMAND TouchLayoutTests)
+
+    add_executable(PauseTests tests/pause_tests.cpp src/pause.cpp)
+    target_include_directories(PauseTests PRIVATE src)
+    add_test(NAME PauseTests COMMAND PauseTests)
 
     add_executable(BreakupTests tests/breakup_tests.cpp src/objects/debris.cpp src/objects/plane.cpp
         src/objects/break_data.cpp src/objects/glb_nodes.cpp src/flight.cpp src/level_def.cpp)
