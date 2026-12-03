@@ -25,4 +25,7 @@ struct DriveButtons {
 // Throttle column hugs the bottom-right safe corner; BRAKE sits left of the lower throttle button, bottom-aligned.
 DriveButtons LayoutDriveButtons(float screenWidth, float screenHeight, float safeRight, float safeBottom);
 
+// BRAKE is drawn only after the first touch and overlaps the end-screen MENU button on phone landscape, so end buttons win.
+bool BrakeButtonActive(bool touchUsed, bool endButtonsActive);
+
 bool TouchBoxContains(const TouchBox &box, float px, float py);

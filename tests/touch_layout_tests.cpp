@@ -40,5 +40,9 @@ int main() {
         Check(d.brake.y >= 8.0f + 36.0f, "brake below web fullscreen button");
         Check(TouchBoxContains(d.brake, d.brake.x + 1.0f, d.brake.y + 1.0f), "brake contains inside point");
     }
+    Check(BrakeButtonActive(true, false), "brake active after touch in flight");
+    Check(!BrakeButtonActive(false, false), "brake inactive before first touch");
+    Check(!BrakeButtonActive(true, true), "brake inactive on end screen");
+    Check(!BrakeButtonActive(false, true), "brake inactive on end screen without touch");
     return failures == 0 ? 0 : 1;
 }

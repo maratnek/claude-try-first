@@ -74,19 +74,20 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
     Rectangle down = ToRect(drive.throttleDown);
     Rectangle brakeRect = ToRect(drive.brake);
     bool brakeTouched = false;
+    bool brakeActive = BrakeButtonActive(state.touchUsed, endButtonsActive);
     Rectangle restartRect = RestartRect();
     Rectangle menuRect = MenuRect();
     SettingsButtons settings = SettingsRects();
 
     bool settingsClickable = settingsActive && (state.touchUsed || endButtonsActive);
     bool mouseDown = count == 0 && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
-    // The mouse only presses on-screen buttons; the stick and throttle stay touch-only.
+    // The mouse only presses on-screen buttons (BRAKE once drawn); the stick and throttle stay touch-only.
     for (int i = 0; i < count + (mouseDown ? 1 : 0); i++) {
         bool isTouch = i < count;
         Vector2 p = isTouch ? GetTouchPosition(i) : GetMousePosition();
         if (isTouch && CheckCollisionPointRec(p, up)) throttle += 1.0f;
         if (isTouch && CheckCollisionPointRec(p, down)) throttle -= 1.0f;
-        bool onBrake = CheckCollisionPointRec(p, brakeRect);
+        bool onBrake = brakeActive && CheckCollisionPointRec(p, brakeRect);
         brakeTouched |= onBrake;
         if (endButtonsActive && CheckCollisionPointRec(p, restartRect)) restartTouched = true;
         if (endButtonsActive && CheckCollisionPointRec(p, menuRect)) menuTouched = true;

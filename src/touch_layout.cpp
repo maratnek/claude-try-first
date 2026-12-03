@@ -27,3 +27,7 @@ DriveButtons LayoutDriveButtons(float screenWidth, float screenHeight, float saf
 bool TouchBoxContains(const TouchBox &box, float px, float py) {
     return px >= box.x && px < box.x + box.w && py >= box.y && py < box.y + box.h;
 }
+
+bool BrakeButtonActive(bool touchUsed, bool endButtonsActive) {
+    return touchUsed && !endButtonsActive;
+}
