@@ -12,6 +12,12 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-03 20:05 UTC — evening run
+- Did: [P1] release prep (branch agents/2026-12-03-2005-itch-zip): `tools/check_web_dist.mjs` and a "Check web package" step in the `web` CI job. It fails the job if the Web build is not uploadable to itch.io as is: index.html not at the root, index.js/index.wasm/index.data missing or empty, wasm without the magic bytes, index.html not loading index.js, more than 200 MB or 1000 files, spaces or non-ASCII in file names. No game code changed. Release-relevant (guards the itch.io zip).
+- Why: the itch.io zip is the CI artifact itself; nothing checked its shape, and a bad zip would be found only by the owner at upload time. Other board items are covered by open PRs.
+- Verified: checker run against a stub dist: pass, and each of 5 mutations fails with exit 1. NOT run on a real Emscripten build; CI is the first real run (risk: the script-src regex might not match the real index.html). code-reviewer: see PR. CI status: see PR.
+- Open: awaiting owner review.
+- PR: PR into dev from agents/2026-12-03-2005-itch-zip
 ## 2026-10-08 09:20 UTC — day run
 - Did: P0 "A/D (rudder) turning feels dead" (branch agents/2026-10-08-0920-rudder-turn): `yawRate` 8 -> 22 deg/s and new `rudderBank` = 25 deg; with A/D held and no arrow input the plane eases into a bank toward the rudder side at `rollRate * authority`, and levels as before on release. Grounded taxi and the bank-turn formula are untouched. New flight test for A/D-only turns at 25 and 35 m/s. Radius 25 m/s: 179 m -> 44.8 m; 35 m/s: 250 m -> 68.7 m. Time for a 90 deg turn: 11.25 s -> 2.82 s (25 m/s), 11.25 s -> 3.10 s (35 m/s). Peak bank 0 -> 25 deg, altitude loss over the turn under 1 m. Release-relevant (feel).
 - Why: top open P0 item that is one small PR; CI autoplay (listed above it) is a 2-3 PR chain and needs this turn behaviour pinned first.
