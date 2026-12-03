@@ -1,4 +1,5 @@
 #include "ground_look.h"
+#include "sun.h"
 #include "raymath.h"
 #include "rlgl.h"
 #include <cmath>
@@ -15,8 +16,18 @@ Color LerpColor(Color a, Color b, float t) {
                    (unsigned char)(a.b + (b.b - a.b) * t), 255};
 }
 
+// Three flat bands (lit, base, shade) from the shared sun; the narrow smoothsteps only keep band edges from shimmering.
+// A flat normal lands in the middle band at exactly 1, so the corridor still matches the backdrop plane colour.
+float SunCelShade(Vector3 normal) {
+    const Vector3 sun = Vector3Normalize(kSunDirection);
+    float lit = Vector3DotProduct(normal, sun) / sun.y;
+    float toLit = SmoothStep01((lit - 1.06f) / 0.04f);
+    float toShade = SmoothStep01((0.9f - lit) / 0.04f);
+    return 1.0f + 0.1f * toLit - 0.2f * toShade;
+}
+
 // Flat normal shades to exactly 1 so flat low ground matches the backdrop plane colour.
-Color TerrainVertexColor(float heightNorm, Vector3 normal) {
+Color TerrainVertexColor(float heightNorm, Vector3 normal, bool cel) {
     const Color dirt = {146, 120, 82, 255};
     const Color rock = {128, 126, 132, 255};
     const Vector3 light = Vector3Normalize((Vector3){0.5f, 0.8f, 0.3f});
@@ -27,6 +38,7 @@ Color TerrainVertexColor(float heightNorm, Vector3 normal) {
 
     Color c = LerpColor(LerpColor(kGroundGrass, dirt, dirtW), rock, rockW);
     float shade = Clamp(0.7f + 0.3f * Vector3DotProduct(normal, light) / light.y, 0.6f, 1.1f);
+    if (cel) shade = SunCelShade(normal);
     c.r = (unsigned char)fminf(c.r * shade, 255.0f);
     c.g = (unsigned char)fminf(c.g * shade, 255.0f);
     c.b = (unsigned char)fminf(c.b * shade, 255.0f);
@@ -84,11 +96,18 @@ namespace {
 
 int TerrainColorMode(const GraphicsSettings &gfx) {
     if (!gfx.terrainColors) return 0;
+    if (gfx.terrainSunBands) return gfx.terrainRelief ? 4 : 3;
     return gfx.terrainRelief ? 2 : 1;
 }
 
 const std::vector<unsigned char> &TerrainColorSet(const WorldState &world, int mode) {
-    return mode == 0 ? world.terrainFlatColors : (mode == 1 ? world.terrainShadedColors : world.terrainReliefColors);
+    switch (mode) {
+        case 0: return world.terrainFlatColors;
+        case 1: return world.terrainShadedColors;
+        case 2: return world.terrainReliefColors;
+        case 3: return world.terrainCelColors;
+        default: return world.terrainCelReliefColors;
+    }
 }
 
 // Positive on ridges, negative in valleys; flat ground and constant slopes give 0, so the flight corridor keeps its colour.
@@ -118,17 +137,27 @@ void BuildTerrainColors(WorldState &world, Mesh &mesh, const GraphicsSettings &g
     world.terrainShadedColors.assign(colorBytes, 255);
     world.terrainReliefColors.assign(colorBytes, 255);
     world.terrainFlatColors.assign(colorBytes, 255);
+    world.terrainCelColors.assign(colorBytes, 255);
+    world.terrainCelReliefColors.assign(colorBytes, 255);
     // Mesh vertices run 0..worldSize; the model is drawn offset by -half, heights are sampled in centred coordinates.
     float halfSize = world.worldSize * 0.5f;
     for (int v = 0; v < mesh.vertexCount; v++) {
         Vector3 n = {mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2]};
-        Color c = TerrainVertexColor(mesh.vertices[v * 3 + 1] / world.maxHeight, n);
-        Color r = ReliefTint(c, TerrainCurvature(world, mesh.vertices[v * 3] - halfSize, mesh.vertices[v * 3 + 2] - halfSize));
+        float heightNorm = mesh.vertices[v * 3 + 1] / world.maxHeight;
+        float curvature = TerrainCurvature(world, mesh.vertices[v * 3] - halfSize, mesh.vertices[v * 3 + 2] - halfSize);
+        Color c = TerrainVertexColor(heightNorm, n, false);
+        Color r = ReliefTint(c, curvature);
+        Color cc = TerrainVertexColor(heightNorm, n, true);
+        Color cr = ReliefTint(cc, curvature);
         unsigned char *shaded = &world.terrainShadedColors[v * 4];
         unsigned char *relief = &world.terrainReliefColors[v * 4];
         unsigned char *flat = &world.terrainFlatColors[v * 4];
         shaded[0] = c.r; shaded[1] = c.g; shaded[2] = c.b;
         relief[0] = r.r; relief[1] = r.g; relief[2] = r.b;
+        unsigned char *cel = &world.terrainCelColors[v * 4];
+        unsigned char *celRelief = &world.terrainCelReliefColors[v * 4];
+        cel[0] = cc.r; cel[1] = cc.g; cel[2] = cc.b;
+        celRelief[0] = cr.r; celRelief[1] = cr.g; celRelief[2] = cr.b;
         flat[0] = kGroundGrass.r; flat[1] = kGroundGrass.g; flat[2] = kGroundGrass.b;
     }
     int mode = TerrainColorMode(gfx);

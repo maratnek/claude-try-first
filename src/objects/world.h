@@ -26,7 +26,9 @@ struct WorldState {
     std::vector<unsigned char> terrainShadedColors;  // RGBA per vertex
     std::vector<unsigned char> terrainReliefColors;  // shaded + valley/ridge tint
     std::vector<unsigned char> terrainFlatColors;
-    int terrainColorMode = -1;  // 0 flat, 1 shaded, 2 relief
+    std::vector<unsigned char> terrainCelColors;        // sun-lit bands instead of smooth shading
+    std::vector<unsigned char> terrainCelReliefColors;  // sun-lit bands + valley/ridge tint
+    int terrainColorMode = -1;  // 0 flat, 1 shaded, 2 relief, 3 sun bands, 4 sun bands + relief
     Texture2D groundDetail{};
     bool groundDetailOn = false;
     std::vector<Obstacle> obstacles;

@@ -398,6 +398,7 @@ int main() {
 #ifdef FLIGHT_DEBUG
     if (const char *preset = getenv("FLIGHT_PRESET")) ApplyGraphicsPreset(game.gfx, static_cast<GraphicsPreset>(atoi(preset) % 3));
     if (const char *relief = getenv("FLIGHT_RELIEF")) game.gfx.terrainRelief = atoi(relief) != 0;
+    if (const char *bands = getenv("FLIGHT_SUN_BANDS")) game.gfx.terrainSunBands = atoi(bands) != 0;
     if (const char *shading = getenv("FLIGHT_PLANE_SHADING")) game.gfx.planeShading = atoi(shading) != 0;
     if (const char *outline = getenv("FLIGHT_PLANE_OUTLINE")) game.gfx.planeOutline = atoi(outline) != 0;
     if (const char *shadow = getenv("FLIGHT_PLANE_SHADOW")) game.gfx.planeShadow = atoi(shadow) != 0;

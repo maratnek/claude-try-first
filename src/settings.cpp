@@ -26,6 +26,7 @@ void ApplyGraphicsPreset(GraphicsSettings &settings, GraphicsPreset preset) {
     settings.terrainColors = !low;
     settings.groundDetail = !low;
     settings.terrainRelief = !low;
+    settings.terrainSunBands = !low;
     settings.planeShading = !low;
     settings.planeOutline = !low;
     settings.treeCards = !low;
