@@ -12,6 +12,12 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-03 23:10 UTC — night run
+- Did: P1 release prep (branch agents/2026-12-03-2310-takeoff-hint): first-takeoff coach hint. While the run has not taken off, a big centred HUD line says "Hold W for engine power" (power under 50%), "Gaining speed..." (below liftoffSpeed 18 m/s), then "Press the DOWN arrow to take off"; touch texts say "Tap + for engine power" and "Drag the stick down to take off". Gone when airborne, crashed or flown. Pure function in `src/takeoff_hint.*` with `TakeoffHintTests`. No physics or controls change. Release-relevant (itch.io visitors have no tutorial).
+- Why: every other board item is covered by an open PR; new web players otherwise only get the dense status line to learn how to take off.
+- Verified: real run (raylib 5.5 from source, Xvfb, real xdotool keys, screenshots): all stages at 1280x720, hint vanishes airborne, reappears after R; 8/8 ctest. code-reviewer: no blockers; stray comment and include order fixed. Not checked: touch text variants on a device; crash on the ground before first flight. Small windows (800x450, 360x640) are cramped: the hint sits at 30% of height right under the "Plane: OK" line.
+- Open: owner to look at placement; the hint also shows again after every restart (hasFlown resets), not only the first ever run. CI status: see PR.
+- PR: PR into dev from agents/2026-12-03-2310-takeoff-hint, awaiting owner review
 ## 2026-10-08 09:20 UTC — day run
 - Did: P0 "A/D (rudder) turning feels dead" (branch agents/2026-10-08-0920-rudder-turn): `yawRate` 8 -> 22 deg/s and new `rudderBank` = 25 deg; with A/D held and no arrow input the plane eases into a bank toward the rudder side at `rollRate * authority`, and levels as before on release. Grounded taxi and the bank-turn formula are untouched. New flight test for A/D-only turns at 25 and 35 m/s. Radius 25 m/s: 179 m -> 44.8 m; 35 m/s: 250 m -> 68.7 m. Time for a 90 deg turn: 11.25 s -> 2.82 s (25 m/s), 11.25 s -> 3.10 s (35 m/s). Peak bank 0 -> 25 deg, altitude loss over the turn under 1 m. Release-relevant (feel).
 - Why: top open P0 item that is one small PR; CI autoplay (listed above it) is a 2-3 PR chain and needs this turn behaviour pinned first.
