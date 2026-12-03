@@ -195,6 +195,7 @@ void UpdateFrame(Game &g) {
             resetRun();
             AdvanceWeather(world);
             g.screen = Screen::Playing;
+            TraceLog(LOG_INFO, "RUN: started");
 #ifdef FLIGHT_DEBUG
             if (g.crashTest.active) {
                 plane.position.y = GetGroundHeight(world, 0.0f, 0.0f) + 60.0f;
@@ -215,6 +216,7 @@ void UpdateFrame(Game &g) {
         resetRun();
         AdvanceWeather(world);
         g.screen = Screen::Playing;
+        TraceLog(LOG_INFO, "RUN: started");
     } else if (g.screen == Screen::Playing) {
         float groundHeight = GetGroundHeight(world, plane.position.x, plane.position.z);
         float slopeYaw = plane.yaw * DEG2RAD;
@@ -229,6 +231,7 @@ void UpdateFrame(Game &g) {
 #endif
         UpdatePlaneControls(plane, WithLandingAssist(g.planeParams, g.hardLandingsInARow), input, dt, groundHeight, slopeDeg);
         UpdateLevel(level, plane.position, plane.airborne, dt);
+        if (!wasAirborne && plane.airborne) TraceLog(LOG_INFO, "RUN: liftoff");
         if (CountPassed(level) > passedBefore) PlayChimeSound(engineAudio);
         if (wasAirborne && !plane.airborne && plane.landing == LandingResult::Safe) {
             PlayTouchdownSound(engineAudio);
