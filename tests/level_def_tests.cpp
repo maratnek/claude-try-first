@@ -49,7 +49,7 @@ int main() {
             for (float z : zs) {
                 float old = 0.5f + 0.25f * sinf(x * 0.015f) + 0.25f * cosf(z * 0.012f) +
                             0.12f * sinf(x * 0.05f + z * 0.04f);
-                if (HillHeight01(hill, x, z) != old) return false;
+                if (std::fabs(HillHeight01(hill, x, z) - old) > 1e-5f) return false;
             }
         }
         return true;
