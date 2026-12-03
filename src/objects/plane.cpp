@@ -34,17 +34,18 @@ struct PartSpec {
     PlanePart part;
     const char *nodeName;
     bool spins;
+    Vector3 defaultAxis;  // for nodes exported without a rotation, which carry no axis of their own
 };
 
 const PartSpec kPartSpecs[] = {
-    {PART_PROPELLER, "propeller", true},
-    {PART_RUDDER, "rudder_pivot", false},
-    {PART_ELEVATOR, "elevator_pivot", false},
-    {PART_AILERON_RIGHT, "aileron_right_pivot", false},
-    {PART_AILERON_LEFT, "aileron_left_pivot", false},
-    {PART_WHEEL_RIGHT, "wheel_right", true},
-    {PART_WHEEL_LEFT, "wheel_left", true},
-    {PART_PILOT_HEAD, "pilot_head_pivot", false},
+    {PART_PROPELLER, "propeller", true, {0.0f, 0.0f, 1.0f}},
+    {PART_RUDDER, "rudder_pivot", false, {0.0f, 1.0f, 0.0f}},
+    {PART_ELEVATOR, "elevator_pivot", false, {1.0f, 0.0f, 0.0f}},
+    {PART_AILERON_RIGHT, "aileron_right_pivot", false, {1.0f, 0.0f, 0.0f}},
+    {PART_AILERON_LEFT, "aileron_left_pivot", false, {1.0f, 0.0f, 0.0f}},
+    {PART_WHEEL_RIGHT, "wheel_right", true, {1.0f, 0.0f, 0.0f}},
+    {PART_WHEEL_LEFT, "wheel_left", true, {1.0f, 0.0f, 0.0f}},
+    {PART_PILOT_HEAD, "pilot_head_pivot", false, {0.0f, 1.0f, 0.0f}},
 };
 
 Mat4 Mul(const Mat4 &a, const Mat4 &b) {
@@ -108,6 +109,12 @@ Mat4 ParentWorld(const std::vector<GlbNode> &nodes, int index) {
 
 // The export is a posed snapshot: each hinge's rotation is a deflection away from neutral, so only its axis is kept
 // and the neutral pose is the same node with identity rotation (surfaces are modelled hanging aft of the pivot).
+bool HasNoRotation(const Mat4 &r) {
+    const float *m = r.m;
+    return fabsf(m[0] - 1.0f) < 1e-5f && fabsf(m[5] - 1.0f) < 1e-5f && fabsf(m[10] - 1.0f) < 1e-5f &&
+           fabsf(m[1]) < 1e-5f && fabsf(m[2]) < 1e-5f && fabsf(m[4]) < 1e-5f && fabsf(m[6]) < 1e-5f && fabsf(m[8]) < 1e-5f && fabsf(m[9]) < 1e-5f;
+}
+
 bool ExtractHingeAxis(const Mat4 &r, Vector3 &axis, float &angleRad) {
     const float *m = r.m;
     Vector3 v = {m[6] - m[9], m[8] - m[2], m[1] - m[4]};
@@ -144,9 +151,15 @@ bool BuildRig(PlaneModel &planeModel, const std::vector<GlbNode> &nodes) {
         Mat4 restWorld = WorldMatrix(nodes, idx);
         rig.invRestWorld = FromRaylib(MatrixInvert(ToRaylib(restWorld)));
         rig.pivot = {restWorld.m[12], restWorld.m[13], restWorld.m[14]};
-        if (!spec.spins) {
-            float angle;
-            if (!ExtractHingeAxis(nodes[idx].local, rig.axis, angle)) return false;
+        bool unrotated = HasNoRotation(nodes[idx].local);
+        if (spec.spins) {
+            if (unrotated) rig.spinAxis = spec.defaultAxis;
+        } else {
+            float angle = 0.0f;
+            if (!ExtractHingeAxis(nodes[idx].local, rig.axis, angle)) {
+                if (!unrotated) return false;
+                rig.axis = spec.defaultAxis;
+            }
             TraceLog(LOG_INFO, "PLANE: %s hinge axis (%.2f, %.2f, %.2f), exported deflection %.1f deg", spec.nodeName, rig.axis.x, rig.axis.y, rig.axis.z, angle * RAD2DEG);
         }
         rig.found = true;
@@ -154,6 +167,8 @@ bool BuildRig(PlaneModel &planeModel, const std::vector<GlbNode> &nodes) {
 
     planeModel.meshPart.assign(planeModel.model.meshCount, -1);
     planeModel.meshIsBlur.assign(planeModel.model.meshCount, false);
+    planeModel.meshIsBlade.assign(planeModel.model.meshCount, false);
+    planeModel.modelBlades = false;
     int mesh = 0;
     for (size_t i = 0; i < nodes.size(); i++) {
         int part = -1;
@@ -163,9 +178,12 @@ bool BuildRig(PlaneModel &planeModel, const std::vector<GlbNode> &nodes) {
             }
         }
         bool blur = nodes[i].name == "prop_blur_disc";
+        bool blade = nodes[i].name.rfind("prop_blade", 0) == 0;
+        if (blade) planeModel.modelBlades = true;
         for (int k = 0; k < nodes[i].trianglePrimitives; k++, mesh++) {
             planeModel.meshPart[mesh] = part;
             planeModel.meshIsBlur[mesh] = blur;
+            planeModel.meshIsBlade[mesh] = blade;
         }
     }
     return true;
@@ -179,7 +197,7 @@ Mat4 AnimatedWorld(const PlanePartRig &rig, float angleDeg) {
     Mat4 animatedLocal;
     float angle = angleDeg * DEG2RAD;
     if (rig.spins) {
-        animatedLocal = Mul(rig.restLocal, AxisRotation({0.0f, 0.0f, 1.0f}, angle));
+        animatedLocal = Mul(rig.restLocal, AxisRotation(rig.spinAxis, angle));
     } else {
         Mat4 neutral = Translation(rig.restLocal.m[12], rig.restLocal.m[13], rig.restLocal.m[14]);
         animatedLocal = Mul(neutral, AxisRotation(rig.axis, angle));
@@ -288,11 +306,13 @@ void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector
             if (planeModel.meshPart[i] == PART_PROPELLER && MeshInGroups(planeModel, i, detachedGroups)) propDetached = true;
         }
         for (int pass = 0; pass < 2; pass++) {
-            if (pass == 1 && !propDetached) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], anim.propAngle, 1.0f - blurAlpha);
+            if (pass == 1 && !propDetached && !planeModel.modelBlades) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], anim.propAngle, 1.0f - blurAlpha);
             for (int i = 0; i < planeModel.model.meshCount; i++) {
                 bool blur = planeModel.meshIsBlur[i];
-                if (blur != (pass == 1)) continue;
+                bool blade = planeModel.meshIsBlade[i];
+                if ((blur || blade) != (pass == 1)) continue;
                 if (blur && blurAlpha <= 0.0f) continue;
+                if (blade && blurAlpha >= 1.0f) continue;
                 int part = planeModel.meshPart[i];
                 if (part >= 0 && (detachedParts & (1u << part))) continue;
                 if (MeshInGroups(planeModel, i, detachedGroups)) continue;
@@ -306,6 +326,7 @@ void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector
                     c.g = (unsigned char)(original.g * kScorchTint.g / 255);
                     c.b = (unsigned char)(original.b * kScorchTint.b / 255);
                 }
+                if (blade) material.maps[MATERIAL_MAP_DIFFUSE].color.a = (unsigned char)(original.a * (1.0f - blurAlpha));
                 if (blur) {
                     material.maps[MATERIAL_MAP_DIFFUSE].color.a = (unsigned char)(fmaxf(original.a, kBlurMinAlpha) * blurAlpha);
                     // The disc is a single-sided plane facing forward and raylib ignores glTF doubleSided,
@@ -327,7 +348,7 @@ void DrawPlanePart(const PlaneModel &planeModel, PlanePart part) {
         if (planeModel.meshPart[i] != part || planeModel.meshIsBlur[i]) continue;
         DrawMesh(planeModel.model.meshes[i], planeModel.model.materials[planeModel.model.meshMaterial[i]], MatrixIdentity());
     }
-    if (part == PART_PROPELLER) DrawPropellerBlades(planeModel.parts[part], 0.0f, 1.0f);
+    if (part == PART_PROPELLER && !planeModel.modelBlades) DrawPropellerBlades(planeModel.parts[part], 0.0f, 1.0f);
 }
 
 void DrawPlaneGroup(const PlaneModel &planeModel, int group) {
@@ -337,7 +358,7 @@ void DrawPlaneGroup(const PlaneModel &planeModel, int group) {
         if (planeModel.meshPart[i] == PART_PROPELLER) hasPropeller = true;
         DrawMesh(planeModel.model.meshes[i], planeModel.model.materials[planeModel.model.meshMaterial[i]], MatrixIdentity());
     }
-    if (hasPropeller) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], 0.0f, 1.0f);
+    if (hasPropeller && !planeModel.modelBlades) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], 0.0f, 1.0f);
 }
 
 void UnloadPlaneModel(PlaneModel &planeModel) {

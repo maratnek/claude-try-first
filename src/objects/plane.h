@@ -19,7 +19,8 @@ enum PlanePart {
 
 struct PlanePartRig {
     bool found = false;
-    bool spins = false;  // spins about its own local Z; otherwise hinges about `axis` from a neutral pose
+    bool spins = false;  // spins about `spinAxis` (local Z unless the export gave no rotation); otherwise hinges about `axis`
+    Vector3 spinAxis = {0.0f, 0.0f, 1.0f};
     Vector3 axis = {1.0f, 0.0f, 0.0f};
     Mat4 restLocal;
     Mat4 parentWorld;
@@ -34,6 +35,8 @@ struct PlaneModel {
     PlanePartRig parts[PART_COUNT];
     std::vector<int> meshPart;  // per raylib mesh: PlanePart it moves with, or -1
     std::vector<bool> meshIsBlur;
+    std::vector<bool> meshIsBlade;
+    bool modelBlades = false;  // the model has its own propeller blades, so none are drawn in code
     BreakData breakData;
 };
 
