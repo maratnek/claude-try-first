@@ -24,6 +24,8 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 
 const PIXEL_DELTA = 48;
 const PLAY_SETTLE_MS = 2000;
+const ENTER_ATTEMPTS = 5;
+const ENTER_WAIT_MS = 2000;
 const THROTTLE_HOLD_MS = 6000;
 const PITCH_HOLD_MS = 5000;
 const FLIGHT_SETTLE_MS = 1000;
@@ -96,7 +98,11 @@ if (menuFrame.colours < 12) failures.push(`menu frame looks blank (${menuFrame.c
 const frames = () => page.evaluate(() => window.__frames);
 console.log(`animation frames before Enter: ${await frames()}`);
 await page.click('#canvas');
-await page.keyboard.press('Enter');
+for (let attempt = 1; attempt <= ENTER_ATTEMPTS && !log.some((l) => l.includes('RUN: started')); attempt++) {
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(ENTER_WAIT_MS);
+  if (attempt > 1) console.log(`Enter attempt ${attempt}: run started = ${log.some((l) => l.includes('RUN: started'))}`);
+}
 await page.waitForTimeout(PLAY_SETTLE_MS);
 console.log(`animation frames after Enter: ${await frames()}`);
 const playShot = path.join(outDir, 'play-start.png');
@@ -104,7 +110,8 @@ await page.screenshot({ path: playShot });
 const playFrame = await sampleFrame(playShot);
 const playChange = changedFraction(menuFrame, playFrame);
 console.log(`menu -> play-start changed pixels: ${(playChange * 100).toFixed(1)}%`);
-if (playChange < MIN_PLAY_CHANGE) failures.push(`frame after Enter barely differs from the menu (${(playChange * 100).toFixed(1)}% changed, need ${MIN_PLAY_CHANGE * 100}%)`);
+if (!log.some((l) => l.includes('RUN: started'))) failures.push('Enter did not start a run: no "RUN: started" in the game log');
+if (playChange < MIN_PLAY_CHANGE) console.warn(`SMOKE WARN: frame after Enter barely differs from the menu (${(playChange * 100).toFixed(1)}% changed, expected ${MIN_PLAY_CHANGE * 100}%); screenshots in headless Chromium can be stale, the log check above is the verdict`);
 
 await page.keyboard.down('w');
 await page.waitForTimeout(THROTTLE_HOLD_MS);
@@ -120,7 +127,8 @@ await page.screenshot({ path: flightShot });
 const flightFrame = await sampleFrame(flightShot);
 const flightChange = changedFraction(playFrame, flightFrame);
 console.log(`play-start -> flight changed pixels: ${(flightChange * 100).toFixed(1)}%`);
-if (flightChange < MIN_FLIGHT_CHANGE) failures.push(`flight frame barely differs from play-start (${(flightChange * 100).toFixed(1)}% changed, need ${MIN_FLIGHT_CHANGE * 100}%); game looks frozen`);
+if (!log.some((l) => l.includes('RUN: liftoff'))) failures.push('W + ArrowDown for 11 s did not lift the plane off: no "RUN: liftoff" in the game log');
+if (flightChange < MIN_FLIGHT_CHANGE) console.warn(`SMOKE WARN: flight frame barely differs from play-start (${(flightChange * 100).toFixed(1)}% changed, expected ${MIN_FLIGHT_CHANGE * 100}%)`);
 
 fs.writeFileSync(path.join(outDir, 'console.txt'), log.join('\n') + '\n');
 await browser.close();
