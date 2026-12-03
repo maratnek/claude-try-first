@@ -4,6 +4,12 @@ One dated entry per scheduled agent run (newest first), so the project
 owner can skim what happened without digging through git log. Format:
 
 ```
+## 2026-12-03 16:10 UTC — evening run
+- Did: P1 "Brakes", touch part (branch agents/2026-12-03-1610-touch-brake, stacked on #133): BRAKE button 120x100 left of the lower throttle button, sets the same brake as Space/B. Shown and pressable only after the first touch and not on crash/finish screens (on 844x390 and 667x375 it would overlap MENU). New `LayoutDriveButtons` and `BrakeButtonActive` in `touch_layout.*`, throttle geometry unchanged. Release-relevant: phones have no other way to brake on the ground.
+- Why: every board item already has an open PR; this finishes the open part of the Brakes row and serves the mobile goal.
+- Verified: raylib 5.5 from source, 7/7 ctest. Real run under Xvfb was done on the first commit (mouse on the zone: speed falls with power unchanged, release recovers, no effect in the air, throttle/RESTART/MENU unaffected); the review fix (gating on touchUsed) was built and unit-tested only. NOT RUN IN GAME: the drawn button and the touch path (X cannot produce touch points). code-reviewer found the MENU overlap; fixed in one pass.
+- Open: owner to try on a phone (button position, multitouch with stick + throttle, iPhone safe area). 568x320 already has throttle-up colliding with the settings row (not touched).
+- PR: stacked on #133, merge that first.
 ## YYYY-MM-DD HH:MM UTC — <night|day> run
 - Did: <what, one line per item>
 - Why: <reasoning, one line>
