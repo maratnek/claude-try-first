@@ -26,6 +26,7 @@ struct GraphicsSettings {
     bool groundDetail = true;
     bool terrainRelief = true;
     bool planeShading = true;
+    bool planeOutline = true;
     bool treeCards = true;
     float scatterDensity = 1.0f;
     int cloudCount = 30;

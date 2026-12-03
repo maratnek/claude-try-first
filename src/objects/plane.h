@@ -60,7 +60,7 @@ void UpdatePlaneAnimation(PlaneAnim &anim, const PlaneState &plane, const Flight
 // Draws the plane model at the given world position and orientation in
 // degrees, matching PlaneState's convention (positive pitch climbs,
 // positive roll banks right).
-void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector3 position, float yawDegrees, float pitchDegrees, float rollDegrees, bool propBlur, unsigned detachedParts = 0, unsigned detachedGroups = 0, bool showDamage = false);
+void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector3 position, float yawDegrees, float pitchDegrees, float rollDegrees, bool propBlur, unsigned detachedParts = 0, unsigned detachedGroups = 0, bool showDamage = false, bool outlinePass = false);
 
 // Rotates a plane-space vector (nose +Z, up +Y, right +X) into world axes.
 Vector3 PlaneToWorld(Vector3 v, const PlaneState &plane);

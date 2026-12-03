@@ -12,6 +12,13 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-03 18:50 UTC — art run (world art track, plane outline)
+- Did: Plane look, outline (branch agents/2026-12-03-1845-art-plane-outline, stacked on #136 plane shadow and the whole art chain): the plane gets a bold dark outline by an inverted-hull pass (same meshes drawn again with front faces culled, pushed outward by a constant screen-space width, one dark colour) in `src/render/plane_look.*`. New toggle `gfx.planeOutline` (on in Medium/High, off in Low); debug-only `FLIGHT_PLANE_OUTLINE=0|1`. `DrawPlaneObject` got an `outlinePass` flag that skips the propeller and blur disc. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
+- Why: the art direction asks for bold clean outlines; the previous plane step named outlines as the next plane step. All steps of the ordered art list already have open PRs, so this continues the chain.
+- Verified: raylib 5.5 built from source, game built in a scratch copy with FLIGHT_DEBUG, run under Xvfb with --view-shot on High, outline off vs on. After: dark contour around wings, tail, struts and fuselage; thin bracing wires look a bit thicker. Low cost: zero (flag off, no second pass). Medium/High: one extra pass over the plane's meshes (same draw-call count again, no extra textures). Not verified: GLSL ES 100 variant on a real Web/iOS GPU (desktop GL 330 only); outline while the plane breaks apart. CI status: see PR.
+- Open: owner to judge outline width (`width` in `BeginPlaneOutline`, 0.007 of screen height) and colour; the pilot and wheels are outlined together with the plane.
+- PR: see branch above, awaiting owner review.
+
 ## 2026-10-13 21:45 UTC — art run (world art track, step 3b: plane-shaped shadow, one sun)
 - Did: Shadow and sun light (branch agents/2026-10-13-2139-art-plane-shadow, stacked on #132 tree cards and the whole art chain): the round blob under the plane is replaced by the plane's silhouette (fuselage, two wings, tailplane as non-overlapping flat pieces) projected onto the terrain along the sun direction, with the same altitude fade. One shared `kSunDirection` (`src/render/sun.h`) now drives the sky sun disc, the plane's cel light and the cast shadow. New toggle `gfx.planeShadow` (on in Medium/High, off in Low, which keeps the cheap round blob); debug-only `FLIGHT_PLANE_SHADOW=0|1`. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
 - Why: owner request 2026-10-12 (shadow was a plain blob, sun, plane and world had no common light).

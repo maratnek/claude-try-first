@@ -53,6 +53,25 @@ const char *kFragment = GLSL_HEAD
     "    " FS_OUT " = vec4(base.rgb*tint, base.a);\n"
     "}\n";
 
+const char *kOutlineVertex = GLSL_HEAD
+    VS_IN " vec3 vertexPosition;\n"
+    VS_IN " vec3 vertexNormal;\n"
+    "uniform mat4 mvp;\n"
+    "uniform float widthNdc;\n"
+    "void main() {\n"
+    "    vec4 clip = mvp*vec4(vertexPosition, 1.0);\n"
+    "    vec4 clipN = mvp*vec4(vertexNormal, 0.0);\n"
+    "    vec2 dir = clipN.xy;\n"
+    "    if (dot(dir, dir) > 1e-8) clip.xy += normalize(dir)*widthNdc*clip.w;\n"
+    "    gl_Position = clip;\n"
+    "}\n";
+
+const char *kOutlineFragment = GLSL_HEAD
+    FS_OUT_DECL
+    "void main() {\n"
+    "    " FS_OUT " = vec4(0.14, 0.07, 0.05, 1.0);\n"
+    "}\n";
+
 }  // namespace
 
 void LoadPlaneLook(PlaneLook &look) {
@@ -62,6 +81,10 @@ void LoadPlaneLook(PlaneLook &look) {
     look.lightLoc = GetShaderLocation(look.shader, "lightDir");
     Vector3 sun = Vector3Normalize(kSunDirection);
     SetShaderValue(look.shader, look.lightLoc, &sun, SHADER_UNIFORM_VEC3);
+
+    look.outline = LoadShaderFromMemory(kOutlineVertex, kOutlineFragment);
+    look.outlineLoaded = look.outline.id > 0 && look.outline.id != rlGetShaderIdDefault();
+    if (look.outlineLoaded) look.outlineWidthLoc = GetShaderLocation(look.outline, "widthNdc");
 }
 
 void UnloadPlaneLook(PlaneLook &look, Model &model) {
@@ -69,7 +92,9 @@ void UnloadPlaneLook(PlaneLook &look, Model &model) {
     off.planeShading = false;
     ApplyPlaneLook(look, model, off);
     if (look.loaded) UnloadShader(look.shader);
+    if (look.outlineLoaded) UnloadShader(look.outline);
     look.loaded = false;
+    look.outlineLoaded = false;
 }
 
 void ApplyPlaneLook(PlaneLook &look, Model &model, const GraphicsSettings &gfx) {
@@ -84,4 +109,21 @@ void UpdatePlaneLight(PlaneLook &look, float yawDeg, float pitchDeg, float rollD
     v = Vector3RotateByAxisAngle(v, {1.0f, 0.0f, 0.0f}, pitchDeg * DEG2RAD);
     v = Vector3RotateByAxisAngle(v, {0.0f, 0.0f, 1.0f}, rollDeg * DEG2RAD);
     SetShaderValue(look.shader, look.lightLoc, &v, SHADER_UNIFORM_VEC3);
+}
+
+bool PlaneOutlineActive(const PlaneLook &look, const GraphicsSettings &gfx) {
+    return look.outlineLoaded && gfx.planeOutline;
+}
+
+void BeginPlaneOutline(PlaneLook &look, Model &model) {
+    float width = 0.007f;
+    SetShaderValue(look.outline, look.outlineWidthLoc, &width, SHADER_UNIFORM_FLOAT);
+    for (int i = 0; i < model.materialCount; i++) model.materials[i].shader = look.outline;
+    rlDrawRenderBatchActive();
+    rlSetCullFace(RL_CULL_FACE_FRONT);
+}
+
+void EndPlaneOutline() {
+    rlDrawRenderBatchActive();
+    rlSetCullFace(RL_CULL_FACE_BACK);
 }

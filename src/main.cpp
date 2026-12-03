@@ -274,9 +274,17 @@ void UpdateFrame(Game &g) {
     BeginMode3D(camera);
     if (g.gfx.blobShadow && g.gfx.planeShadow) DrawPlaneShadow(world, plane.position, plane.yaw, plane.pitch, plane.roll);
     else if (g.gfx.blobShadow) DrawBlobShadow(world, plane.position, plane.yaw);
+    unsigned detachedParts = DebrisDetachedParts(g.debris);
+    unsigned detachedGroups = DebrisDetachedGroups(g.debris);
+    bool showDamage = plane.damaged && g.gfx.damageVisuals;
+    if (PlaneOutlineActive(g.planeLook, g.gfx)) {
+        BeginPlaneOutline(g.planeLook, planeModel.model);
+        DrawPlaneObject(planeModel, g.planeAnim, plane.position, plane.yaw, plane.pitch, plane.roll, false, detachedParts, detachedGroups, showDamage, true);
+        EndPlaneOutline();
+    }
     ApplyPlaneLook(g.planeLook, planeModel.model, g.gfx);
     UpdatePlaneLight(g.planeLook, plane.yaw, plane.pitch, plane.roll);
-    DrawPlaneObject(planeModel, g.planeAnim, plane.position, plane.yaw, plane.pitch, plane.roll, g.gfx.propBlur, DebrisDetachedParts(g.debris), DebrisDetachedGroups(g.debris), plane.damaged && g.gfx.damageVisuals);
+    DrawPlaneObject(planeModel, g.planeAnim, plane.position, plane.yaw, plane.pitch, plane.roll, g.gfx.propBlur, detachedParts, detachedGroups, showDamage);
     DrawDebris(g.debris, planeModel);
     if (g.gfx.smokePuffs > 0) DrawSmoke(g.smoke, camera);
     DrawExplosion(g.explosion, camera);
@@ -391,6 +399,7 @@ int main() {
     if (const char *preset = getenv("FLIGHT_PRESET")) ApplyGraphicsPreset(game.gfx, static_cast<GraphicsPreset>(atoi(preset) % 3));
     if (const char *relief = getenv("FLIGHT_RELIEF")) game.gfx.terrainRelief = atoi(relief) != 0;
     if (const char *shading = getenv("FLIGHT_PLANE_SHADING")) game.gfx.planeShading = atoi(shading) != 0;
+    if (const char *outline = getenv("FLIGHT_PLANE_OUTLINE")) game.gfx.planeOutline = atoi(outline) != 0;
     if (const char *shadow = getenv("FLIGHT_PLANE_SHADOW")) game.gfx.planeShadow = atoi(shadow) != 0;
     if (const char *cards = getenv("FLIGHT_TREE_CARDS")) game.gfx.treeCards = atoi(cards) != 0;
 #endif

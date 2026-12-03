@@ -246,7 +246,7 @@ void UpdatePlaneAnimation(PlaneAnim &anim, const PlaneState &plane, const Flight
     anim.wheelAngle = fmodf(anim.wheelAngle + anim.wheelRate * dt, 360.0f);
 }
 
-void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector3 position, float yawDegrees, float pitchDegrees, float rollDegrees, bool propBlur, unsigned detachedParts, unsigned detachedGroups, bool showDamage) {
+void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector3 position, float yawDegrees, float pitchDegrees, float rollDegrees, bool propBlur, unsigned detachedParts, unsigned detachedGroups, bool showDamage, bool outlinePass) {
     if (!planeModel.loaded) return;
 
     rlPushMatrix();
@@ -288,11 +288,11 @@ void DrawPlaneObject(const PlaneModel &planeModel, const PlaneAnim &anim, Vector
             if (planeModel.meshPart[i] == PART_PROPELLER && MeshInGroups(planeModel, i, detachedGroups)) propDetached = true;
         }
         for (int pass = 0; pass < 2; pass++) {
-            if (pass == 1 && !propDetached) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], anim.propAngle, 1.0f - blurAlpha);
+            if (pass == 1 && !propDetached && !outlinePass) DrawPropellerBlades(planeModel.parts[PART_PROPELLER], anim.propAngle, 1.0f - blurAlpha);
             for (int i = 0; i < planeModel.model.meshCount; i++) {
                 bool blur = planeModel.meshIsBlur[i];
                 if (blur != (pass == 1)) continue;
-                if (blur && blurAlpha <= 0.0f) continue;
+                if (blur && (blurAlpha <= 0.0f || outlinePass)) continue;
                 int part = planeModel.meshPart[i];
                 if (part >= 0 && (detachedParts & (1u << part))) continue;
                 if (MeshInGroups(planeModel, i, detachedGroups)) continue;
