@@ -37,7 +37,7 @@ Entry criteria (all must hold; numbers are the bar):
 
 Checklist:
 - [ ] Confirm `release` head and CI status (`gh run list --branch release --limit 1`)
-- [ ] Download `FlightGame-web` from that run, unzip, check `index.html` at the root, serve locally and load it
+- [ ] Download `FlightGame-web` from that run, unzip, check `index.html` at the root (CI already runs `tools/check_web_dist.mjs` on the package), serve locally and load it
 - [ ] Release notes `design-notes/release-notes/v0.1.md` final: commit id, known issues up to date
 - [ ] Owner uploads the zip to the draft page (kind of project: HTML, "play in browser", viewport about 960x540 (proposed), fullscreen on, mobile friendly)
 - [ ] Feedback form and the instructions text in place (see measurement)

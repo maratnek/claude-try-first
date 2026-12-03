@@ -45,6 +45,9 @@ jobs:
           mkdir web-dist
           cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data web-dist/
 
+      - name: Check web package
+        run: node tools/check_web_dist.mjs web-dist
+
       - uses: actions/upload-artifact@v4
         with:
           name: FlightGame-web
