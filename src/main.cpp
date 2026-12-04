@@ -6,6 +6,7 @@
 #include "input.h"
 #include "level.h"
 #include "menu.h"
+#include "pause.h"
 #include "progress.h"
 #include "safe_area.h"
 #include "settings.h"
@@ -86,6 +87,10 @@ struct Game {
 #endif
     int hardLandingsInARow = 0;
     float groundBeepTimer = 0.0f;
+    bool paused = false;
+    bool wasFocused = true;
+    bool inputGated = false;
+    int prevTouchCount = 0;
 };
 
 int FitFontSize(const char *text, int size, int maxWidth) {
@@ -128,6 +133,16 @@ void DebugEndOfFrame(Game &g, float dt) {
 }
 #endif
 
+void DrawPauseOverlay() {
+    const int w = GetScreenWidth(), h = GetScreenHeight();
+    DrawRectangle(0, 0, w, h, (Color){0, 0, 0, 110});
+    const char *title = "PAUSED";
+    const char *hint = "P / click / tap to resume";
+    int titleSize = FitFontSize(title, 72, w - 40), hintSize = FitFontSize(hint, 28, w - 40);
+    DrawText(title, (w - MeasureText(title, titleSize)) / 2, h / 2 - titleSize, titleSize, RAYWHITE);
+    DrawText(hint, (w - MeasureText(hint, hintSize)) / 2, h / 2 + 20, hintSize, RAYWHITE);
+}
+
 void UpdateFrame(Game &g) {
     PlaneState &plane = g.plane;
     LevelState &level = g.level;
@@ -137,16 +152,53 @@ void UpdateFrame(Game &g) {
     PlaneModel &planeModel = g.planeModel;
     const PlaneState &planeStart = g.planeStart;
 
-    float dt = GetFrameTime();
+    // A background tab can resume with a multi-second frame time; never feed that to the simulation.
+    float dt = ClampFrameDt(GetFrameTime());
 #ifdef FLIGHT_DEBUG
     if (g.autoplay.active) dt = kAutoplayDt;
 #endif
 
+    auto pauseRun = [&]() {
+        g.paused = true;
+        g.inputState.stickActive = false;
+        StopOneShotSounds(engineAudio);
+    };
+
+    bool focused = IsWindowFocused();
+    bool scripted = false;
+#ifdef FLIGHT_DEBUG
+    scripted = g.autoplay.active || g.crashTest.active;
+#endif
+    if (ShouldAutoPause(g.wasFocused, focused, g.screen == Screen::Playing, scripted)) pauseRun();
+    g.wasFocused = focused;
+
+    int touchCount = GetTouchPointCount();
+    bool pointerPressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || (touchCount > 0 && g.prevTouchCount == 0);
+    g.prevTouchCount = touchCount;
+    if (g.screen != Screen::Playing) {
+        g.paused = false;
+    } else if (g.paused) {
+        if (IsKeyPressed(KEY_P)) {
+            g.paused = false;
+        } else if (pointerPressed) {
+            g.paused = false;
+            g.inputGated = true;
+        }
+    } else if (IsKeyPressed(KEY_P)) {
+        pauseRun();
+    }
+    if (g.inputGated && touchCount == 0 && !IsMouseButtonDown(MOUSE_BUTTON_LEFT)) g.inputGated = false;
+
     bool inRun = g.screen != Screen::Menu;
-    FlightInput input = ReadFlightInput(g.inputState, level.crashed || g.screen == Screen::Finished, inRun);
+    FlightInput input;
+    if (!g.paused && !g.inputGated) input = ReadFlightInput(g.inputState, level.crashed || g.screen == Screen::Finished, inRun);
 #ifdef FLIGHT_DEBUG
     AutoplayInput(g.autoplay, input);
 #endif
+    if (input.pause && g.screen == Screen::Playing && !g.paused && !level.crashed) {
+        pauseRun();
+        input = FlightInput();
+    }
 
     if (IsKeyPressed(KEY_F1) || input.cycleGraphics) {
         CycleGraphicsPreset(g.gfx);
@@ -180,6 +232,7 @@ void UpdateFrame(Game &g) {
         ClearRain(world.rain);
         ClearSnow(world.snow);
         ClearDebris(g.debris);
+        g.paused = false;
         g.planeAnim = PlaneAnim{};
         ResetLevelProgress(level);
         StopOneShotSounds(engineAudio);
@@ -215,7 +268,7 @@ void UpdateFrame(Game &g) {
         resetRun();
         AdvanceWeather(world);
         g.screen = Screen::Playing;
-    } else if (g.screen == Screen::Playing) {
+    } else if (g.screen == Screen::Playing && !g.paused) {
         float groundHeight = GetGroundHeight(world, plane.position.x, plane.position.z);
         float slopeYaw = plane.yaw * DEG2RAD;
         float sx = sinf(slopeYaw) * 2.0f, sz = cosf(slopeYaw) * 2.0f;
@@ -264,12 +317,14 @@ void UpdateFrame(Game &g) {
     if (level.crashed && input.exit) g.quitRequested = true;
 #endif
 
-    UpdateSmoke(g.smoke, plane.position, GetPlaneForward(plane), plane.damaged && g.screen == Screen::Playing, g.gfx.smokePuffs, dt);
-    UpdateExplosionSmoke(g.crashSmoke, dt);
-    UpdateExplosion(g.explosion, dt);
-    UpdateDebris(g.debris, world, dt);
-    UpdatePlaneAnimation(g.planeAnim, plane, input, level.crashed, g.gfx.pilotHead, g.planeParams.maxSpeed, dt);
-    if (g.screen == Screen::Playing) {
+    if (!g.paused) {
+        UpdateSmoke(g.smoke, plane.position, GetPlaneForward(plane), plane.damaged && g.screen == Screen::Playing, g.gfx.smokePuffs, dt);
+        UpdateExplosionSmoke(g.crashSmoke, dt);
+        UpdateExplosion(g.explosion, dt);
+        UpdateDebris(g.debris, world, dt);
+        UpdatePlaneAnimation(g.planeAnim, plane, input, level.crashed, g.gfx.pilotHead, g.planeParams.maxSpeed, dt);
+    }
+    if (g.screen == Screen::Playing && !g.paused) {
         UpdateEngineAudio(engineAudio, plane.enginePower, plane.speed / g.planeParams.maxSpeed);
         UpdateWindAudio(engineAudio, plane.speed / g.planeParams.maxSpeed, plane.airborne);
         float agl = plane.position.y - g.planeParams.wheelHeight - GetGroundHeight(world, plane.position.x, plane.position.z);
@@ -294,11 +349,13 @@ void UpdateFrame(Game &g) {
     camera.position = Vector3Add(plane.position, chaseOffset);
     camera.target = Vector3Add(plane.position, GetPlaneForward(plane));
 
-    UpdateStreaks(g.streaks, camera.position, GetPlaneForward(plane), plane.speed / g.planeParams.maxSpeed,
-                  g.screen == Screen::Playing && plane.airborne, g.gfx.speedStreaks);
+    if (!g.paused) {
+        UpdateStreaks(g.streaks, camera.position, GetPlaneForward(plane), plane.speed / g.planeParams.maxSpeed,
+                      g.screen == Screen::Playing && plane.airborne, g.gfx.speedStreaks);
 
-    UpdateRain(world.rain, camera.position, ActiveRainDrops(world, g.gfx), dt);
-    UpdateSnow(world.snow, camera.position, ActiveSnowFlakes(world, g.gfx), dt);
+        UpdateRain(world.rain, camera.position, ActiveRainDrops(world, g.gfx), dt);
+        UpdateSnow(world.snow, camera.position, ActiveSnowFlakes(world, g.gfx), dt);
+    }
 
     BeginDrawing();
     DrawSky(camera, g.gfx);
@@ -345,7 +402,7 @@ void UpdateFrame(Game &g) {
 #endif
     const int hudWidth = GetScreenWidth() - (int)sa.right - hudRight - ox;
     const char *controlsText = g.inputState.touchUsed ? "Left stick: pitch/roll  +/-: engine power"
-                                                      : "Arrows = pitch/roll, A/D = rudder, W/S = engine power";
+                                                      : "Arrows = pitch/roll, A/D = rudder, W/S = engine power, P = pause";
     DrawText(controlsText, ox, 10 + oy, FitFontSize(controlsText, 20, hudWidth), DARKGRAY);
     const char *statusText = TextFormat("Speed: %.1f m/s   Altitude: %.1f m   Power: %d%%   %s",
                          plane.speed, plane.position.y, (int)roundf(plane.enginePower * 100.0f), plane.airborne ? "AIRBORNE" : "ON GROUND - raise power (W), pull up to take off; brake: power 0, then S");
@@ -379,6 +436,7 @@ void UpdateFrame(Game &g) {
     if (level.crashed) DrawCrashScreen(level, g.inputState.touchUsed);
     if (g.screen == Screen::Finished) DrawResultsScreen(level, plane.damaged);
     DrawTouchOverlay(g.inputState, level.crashed || g.screen == Screen::Finished, true, TextFormat("Gfx: %s", GraphicsPresetName(g.gfx)));
+    if (g.paused) DrawPauseOverlay();
 #ifdef FLIGHT_DEBUG
     DebugEndOfFrame(g, dt);
 #endif

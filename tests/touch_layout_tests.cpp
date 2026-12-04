@@ -18,7 +18,8 @@ int main() {
     const float screens[] = {1280.0f, 844.0f, 568.0f};
     for (float w : screens) {
         SettingsButtons b = LayoutSettingsButtons(w, 47.0f, 0.0f);
-        Check(!Overlaps(b.gfx, b.volDown) && !Overlaps(b.volDown, b.volUp) && !Overlaps(b.gfx, b.volUp), "buttons do not overlap");
+        Check(!Overlaps(b.gfx, b.volDown) && !Overlaps(b.pause, b.gfx) && !Overlaps(b.volDown, b.volUp) && !Overlaps(b.gfx, b.volUp), "buttons do not overlap");
+        Check(b.pause.x >= 0.0f, "pause button on screen");
         Check(b.volUp.x + b.volUp.w <= w - 47.0f, "inside right safe area");
         Check(b.gfx.y >= 8.0f + 36.0f, "below web fullscreen button");
         Check(b.gfx.y + b.gfx.h <= 85.0f, "above volume readout");
