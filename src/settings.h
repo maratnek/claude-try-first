@@ -30,6 +30,7 @@ struct GraphicsSettings {
     bool planeOutline = true;
     bool treeCards = true;
     float scatterDensity = 1.0f;
+    bool cloudCel = true;
     int cloudCount = 30;
     int smokePuffs = 64;
     int debrisPieces = 12;

@@ -1,10 +1,13 @@
 #include "clouds.h"
 #include "raymath.h"
+#include "../render/sun.h"
 #include "rlgl.h"
 #include <cmath>
 #include <cstdint>
 
 namespace {
+
+bool gCel = false;
 
 const int kMaxClouds = 30;
 const int kSegments = 7;
@@ -32,10 +35,19 @@ Vector3 EllipsoidPoint(Vector3 center, Vector3 radii, int ring, int segment) {
 
 // Outward is decided against the puff centre so winding does not matter (culling is off).
 void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 center) {
-    const Vector3 light = Vector3Normalize((Vector3){0.5f, 0.8f, 0.3f});
     Vector3 n = Vector3Normalize(Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c, a)));
     Vector3 mid = Vector3Scale(Vector3Add(Vector3Add(a, b), c), 1.0f / 3.0f);
     if (Vector3DotProduct(n, Vector3Subtract(mid, center)) < 0.0f) n = Vector3Negate(n);
+    if (gCel) {
+        float lit = Vector3DotProduct(n, Vector3Normalize(kSunDirection));
+        if (lit > 0.2f) rlColor4ub(255, 251, 240, 255);
+        else rlColor4ub(196, 208, 236, 255);
+        rlVertex3f(a.x, a.y, a.z);
+        rlVertex3f(b.x, b.y, b.z);
+        rlVertex3f(c.x, c.y, c.z);
+        return;
+    }
+    const Vector3 light = Vector3Normalize((Vector3){0.5f, 0.8f, 0.3f});
     float k = 0.78f + 0.22f * Clamp(Vector3DotProduct(n, light) * 0.5f + 0.5f, 0.0f, 1.0f);
     rlColor4ub((unsigned char)(250.0f * k), (unsigned char)(252.0f * k), (unsigned char)(255.0f * k), 255);
     rlVertex3f(a.x, a.y, a.z);
@@ -80,7 +92,8 @@ void GenerateClouds(CloudsState &clouds) {
     }
 }
 
-void DrawClouds(const CloudsState &clouds, int count, Vector3 viewPosition, float drawDistance) {
+void DrawClouds(const CloudsState &clouds, int count, Vector3 viewPosition, float drawDistance, bool cel) {
+    gCel = cel;
     size_t n = (size_t)Clamp((float)count, 0.0f, (float)clouds.clouds.size());
     if (n == 0) return;
 

@@ -20,4 +20,4 @@ struct CloudsState {
 
 void GenerateClouds(CloudsState &clouds);
 
-void DrawClouds(const CloudsState &clouds, int count, Vector3 viewPosition, float drawDistance);
+void DrawClouds(const CloudsState &clouds, int count, Vector3 viewPosition, float drawDistance, bool cel);

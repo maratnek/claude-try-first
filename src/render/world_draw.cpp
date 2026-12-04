@@ -15,7 +15,7 @@ void DrawWorldObject(const WorldState &world, const GraphicsSettings &gfx, Vecto
     bool cards = gfx.treeCards && TreeCardsAvailable();
     DrawScatter(world.scatter, gfx.scatterDensity, viewPosition, 450.0f, cards);
     if (cards) DrawTreeCards(world.scatter, gfx.scatterDensity, viewPosition, 450.0f);
-    DrawClouds(world.clouds, gfx.cloudCount, viewPosition, 600.0f);
+    DrawClouds(world.clouds, gfx.cloudCount, viewPosition, 600.0f, gfx.cloudCel);
 
     if (gfx.distanceMarkers) {
         for (int i = 1; i <= 5; i++) {
