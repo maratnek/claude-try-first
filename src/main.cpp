@@ -9,6 +9,7 @@
 #include "progress.h"
 #include "safe_area.h"
 #include "settings.h"
+#include "takeoff_hint.h"
 #include "objects/plane.h"
 #include "objects/world.h"
 #include "render/ground_look.h"
@@ -365,6 +366,20 @@ void UpdateFrame(Game &g) {
             DrawText(sinkText, cx - MeasureText(sinkText, 26) / 2 + 1, y + 55, 26, (Color){0, 0, 0, 150});
             DrawText(sinkText, cx - MeasureText(sinkText, 26) / 2, y + 54, 26, color);
         }
+    }
+    const TakeoffHint hint = GetTakeoffHint(g.screen == Screen::Playing, level.crashed, level.hasFlown, plane.airborne,
+                                            plane.enginePower, plane.speed, g.planeParams);
+    const float hintAgl = plane.position.y - g.planeParams.wheelHeight - GetGroundHeight(world, plane.position.x, plane.position.z);
+    const LandingHint landHint = GetLandingHint(g.screen == Screen::Playing, level.crashed, level.gateCrossed, level.hasFlown, plane.airborne,
+                                                plane.enginePower, plane.speed, hintAgl, SinkRate(plane), g.planeParams);
+    const char *hintText = hint != TakeoffHint::None ? TakeoffHintText(hint, g.inputState.touchUsed)
+                                                      : LandingHintText(landHint, g.inputState.touchUsed);
+    if (hintText[0] != '\0') {
+        const int hintSize = FitFontSize(hintText, 48, GetScreenWidth() - (int)sa.left - (int)sa.right - 20);
+        const int hx = (GetScreenWidth() + (int)sa.left - (int)sa.right) / 2 - MeasureText(hintText, hintSize) / 2;
+        const int hy = (int)(GetScreenHeight() * 0.30f);
+        DrawText(hintText, hx + 2, hy + 2, hintSize, (Color){0, 0, 0, 150});
+        DrawText(hintText, hx, hy, hintSize, RAYWHITE);
     }
     if (plane.landing == LandingResult::Hard) {
         DrawText("Hard landing!", ox, 150 + oy, 30, MAROON);
