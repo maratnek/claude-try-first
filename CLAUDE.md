@@ -463,7 +463,7 @@ those stay proposals until he decides.
    UI yet (that is a progression decision).
 8. **iOS simulator readiness:** whatever the iOS build still lacks that
    needs no Apple account (touch on simulator, audio session, safe-area
-   checks, CI artifact of the .app).
+   checks) [partly done: `ios-sim` CI job uploads the zipped simulator .app as artifact `FlightGame-ios-sim`, branch agents/2026-12-04-0310-ios-sim-artifact; touch, audio session and safe-area checks still open].
 
 If this list is also exhausted, write a short note in PROGRESS_LOG.md and
 propose the next autonomous items here in the same PR for the owner.

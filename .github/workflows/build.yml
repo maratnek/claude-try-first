@@ -177,3 +177,12 @@ jobs:
           out=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons' "$app/Info.plist") || exit 1
           echo "$out"
           if ! echo "$out" | grep -q AppIcon; then exit 1; fi
+
+      - name: Zip the simulator app
+        run: ditto -c -k --keepParent build-ios/Release-iphonesimulator/FlightGame.app FlightGame-ios-sim.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlightGame-ios-sim
+          path: FlightGame-ios-sim.zip
+          if-no-files-found: error
