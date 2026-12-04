@@ -23,6 +23,7 @@ void ApplyGraphicsPreset(GraphicsSettings &settings, GraphicsPreset preset) {
     settings.damageVisuals = !low;
     settings.blobShadow = true;
     settings.planeShadow = !low;
+    settings.skyBands = !low;
     settings.terrainColors = !low;
     settings.groundDetail = !low;
     settings.terrainRelief = !low;

@@ -6,6 +6,9 @@ namespace {
 
 const Color kSkyZenith = {58, 120, 200, 255};
 const Color kSkyHorizon = {190, 220, 240, 255};
+const Color kCelZenith = {40, 110, 220, 255};
+const Color kCelHorizon = {255, 228, 175, 255};
+const int kCelBands = 6;
 const Vector3 kSunDir = kSunDirection;
 const float kHazeAbove = 0.06f;
 const float kHazeBelow = 0.14f;
@@ -31,6 +34,24 @@ void DrawSun(const Camera3D &camera) {
     DrawCircle(x, y, unit * 3.2f, kSunCore);
 }
 
+Color Lerp(Color a, Color b, float t) {
+    return {static_cast<unsigned char>(a.r + (b.r - a.r) * t), static_cast<unsigned char>(a.g + (b.g - a.g) * t),
+            static_cast<unsigned char>(a.b + (b.b - a.b) * t), 255};
+}
+
+Color HorizonColor(const GraphicsSettings &gfx) {
+    return gfx.skyBands ? kCelHorizon : kSkyHorizon;
+}
+
+void DrawSkyBands(int w, int top) {
+    for (int i = 0; i < kCelBands; ++i) {
+        int y0 = top * i / kCelBands;
+        int y1 = top * (i + 1) / kCelBands;
+        float t = (static_cast<float>(i) + 0.5f) / kCelBands;
+        DrawRectangle(0, y0, w, y1 - y0, Lerp(kCelZenith, kCelHorizon, t));
+    }
+}
+
 int HorizonScreenY(const Camera3D &camera) {
     Vector3 forward = {camera.target.x - camera.position.x, 0.0f, camera.target.z - camera.position.z};
     float len = std::sqrt(forward.x * forward.x + forward.z * forward.z);
@@ -54,11 +75,15 @@ void DrawSky(const Camera3D &camera, const GraphicsSettings &gfx) {
     int h = GetScreenHeight();
     if (horizonY > 0) {
         int top = horizonY < h ? horizonY : h;
-        DrawRectangleGradientV(0, 0, w, top, kSkyZenith, kSkyHorizon);
+        if (gfx.skyBands) {
+            DrawSkyBands(w, top);
+        } else {
+            DrawRectangleGradientV(0, 0, w, top, kSkyZenith, kSkyHorizon);
+        }
     }
     if (horizonY < h) {
         int from = horizonY > 0 ? horizonY : 0;
-        DrawRectangle(0, from, w, h - from, kSkyHorizon);
+        DrawRectangle(0, from, w, h - from, HorizonColor(gfx));
     }
     if (gfx.sunDisc) DrawSun(camera);
 }
@@ -71,8 +96,9 @@ void DrawHorizonHaze(const Camera3D &camera, const GraphicsSettings &gfx) {
     int above = static_cast<int>(h * kHazeAbove);
     int below = static_cast<int>(h * kHazeBelow);
     if (horizonY + below < 0 || horizonY - above > h) return;
-    Color clear = {kSkyHorizon.r, kSkyHorizon.g, kSkyHorizon.b, 0};
-    Color dense = {kSkyHorizon.r, kSkyHorizon.g, kSkyHorizon.b, kHazeAlpha};
+    Color base = HorizonColor(gfx);
+    Color clear = {base.r, base.g, base.b, 0};
+    Color dense = {base.r, base.g, base.b, kHazeAlpha};
     DrawRectangleGradientV(0, horizonY - above, w, above, clear, dense);
     DrawRectangleGradientV(0, horizonY, w, below, dense, clear);
 }

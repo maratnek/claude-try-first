@@ -21,6 +21,7 @@ struct GraphicsSettings {
     bool planeShadow = true;
     bool terrainColors = true;
     bool skyGradient = true;
+    bool skyBands = true;
     bool sunDisc = true;
     bool horizonHaze = true;
     bool groundDetail = true;

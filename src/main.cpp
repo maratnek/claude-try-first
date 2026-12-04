@@ -402,6 +402,7 @@ int main() {
     if (const char *shading = getenv("FLIGHT_PLANE_SHADING")) game.gfx.planeShading = atoi(shading) != 0;
     if (const char *outline = getenv("FLIGHT_PLANE_OUTLINE")) game.gfx.planeOutline = atoi(outline) != 0;
     if (const char *shadow = getenv("FLIGHT_PLANE_SHADOW")) game.gfx.planeShadow = atoi(shadow) != 0;
+    if (const char *skyBands = getenv("FLIGHT_SKY_BANDS")) game.gfx.skyBands = atoi(skyBands) != 0;
     if (const char *cel = getenv("FLIGHT_CLOUD_CEL")) game.gfx.cloudCel = atoi(cel) != 0;
     if (const char *cards = getenv("FLIGHT_TREE_CARDS")) game.gfx.treeCards = atoi(cards) != 0;
 #endif

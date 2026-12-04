@@ -12,6 +12,13 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-04 02:50 UTC — art run (world art track, cartoon banded sky)
+- Did: Sky (branch agents/2026-12-04-0235-art-cartoon-sky, stacked on #156 cel-shaded clouds and the whole art chain): with the new toggle `gfx.skyBands` the sky is six flat colour bands from a saturated blue zenith to a warm golden horizon instead of the smooth blue-to-pale gradient, and the horizon haze band takes the same warm colour. On in Medium/High, off in Low; debug-only `FLIGHT_SKY_BANDS=0|1`. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
+- Why: art direction asks for flat cel shading and warm saturated colours; clouds, terrain and plane are already cel-styled, the sky was still a smooth 2000s gradient. All ordered art steps (1-8) already have open PRs, and no owner pick exists in design-notes/world-improvements.md, so this continues the cartoon chain.
+- Verified: raylib 5.5 built from source, game built in a scratch copy with FLIGHT_DEBUG, run under Xvfb (software GL) with --view-shot: High with bands off vs on, and Low. On: visible stepped sky with a warm horizon; off: smooth gradient as before; Low: identical to before. Low cost: zero (flag off, same single gradient rectangle). Medium/High: 6 flat rectangles instead of one gradient rectangle per frame. Not verified: real GPU, Web/iOS. CI status: see PR.
+- Open: owner to judge band count (6) and the warm horizon colour (255,228,175); the horizon colour against the green ground is the thing to look at; the sun glow is unchanged.
+- PR: see branch above, awaiting owner review.
+
 ## 2026-12-04 00:40 UTC — art run (world art track, cel-shaded clouds)
 - Did: Clouds (branch agents/2026-12-04-0035-art-cartoon-clouds, stacked on #153 terrain sun bands and the whole art chain): with the new toggle `gfx.cloudCel` each cloud face gets one of two flat colours (warm white when facing the shared `kSunDirection`, soft blue-lavender otherwise) instead of the smooth per-face gradient with its own hard-coded light. On in Medium/High, off in Low; debug-only `FLIGHT_CLOUD_CEL=0|1`. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
 - Why: art direction asks for flat cel shading and warm colours; CLAUDE.md 3b asks for one sun direction everywhere. All ordered art steps (1-8) already have open PRs, so this takes the clouds, which still had their own light.
