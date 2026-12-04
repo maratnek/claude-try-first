@@ -137,7 +137,7 @@
   // keeps the page (or the itch.io embed around it) from scrolling on game keys
   var gameKeys = [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   window.addEventListener('keydown', function (e) {
-    if (gameKeys.indexOf(e.key) >= 0) e.preventDefault();
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && gameKeys.indexOf(e.key) >= 0) e.preventDefault();
   });
 
   var fsButton = document.getElementById('fullscreen');
