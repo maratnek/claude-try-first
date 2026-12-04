@@ -12,6 +12,13 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-04 00:40 UTC — art run (world art track, cel-shaded clouds)
+- Did: Clouds (branch agents/2026-12-04-0035-art-cartoon-clouds, stacked on #153 terrain sun bands and the whole art chain): with the new toggle `gfx.cloudCel` each cloud face gets one of two flat colours (warm white when facing the shared `kSunDirection`, soft blue-lavender otherwise) instead of the smooth per-face gradient with its own hard-coded light. On in Medium/High, off in Low; debug-only `FLIGHT_CLOUD_CEL=0|1`. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
+- Why: art direction asks for flat cel shading and warm colours; CLAUDE.md 3b asks for one sun direction everywhere. All ordered art steps (1-8) already have open PRs, so this takes the clouds, which still had their own light.
+- Verified: raylib 5.5 built from source, game built in a scratch copy with FLIGHT_DEBUG, run under Xvfb (software GL) with --view-shot: High with cel off vs on, and Low. Low cost: zero (Low draws no clouds, `cloudCount` 0). Medium/High: same geometry, only vertex colours differ. Not verified: real GPU, Web/iOS. CI status: see PR.
+- Open: owner to judge the band threshold (0.2) and the two colours; outlines on clouds are not done (a hull outline would double the cloud draw cost).
+- PR: see branch above, awaiting owner review.
+
 ## 2026-12-03 21:40 UTC — art run (world art track, terrain lit by the shared sun)
 - Did: Terrain look (branch agents/2026-12-03-2135-art-terrain-sun, stacked on #150 plane outline and the whole art chain): the baked terrain shading no longer uses its own hard-coded light; with the new toggle `gfx.terrainSunBands` it takes the shared `kSunDirection` (same as the sky sun, plane shading and plane shadow) and quantises it into three flat bands (lit, base, shade), the cartoon cel look. The flat flight corridor stays exactly in the middle band, so it still matches the backdrop colour. On in Medium/High, off in Low; debug-only `FLIGHT_SUN_BANDS=0|1`. `docs/ARCHITECTURE.md` updated. No gameplay, physics or controls touched.
 - Why: art direction asks for flat cel shading; CLAUDE.md 3b asks for one consistent sun direction for sky, plane, trees and terrain. All ordered art steps already have open PRs, so this takes the terrain part of 3b.
