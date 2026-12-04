@@ -369,8 +369,12 @@ void UpdateFrame(Game &g) {
     }
     const TakeoffHint hint = GetTakeoffHint(g.screen == Screen::Playing, level.crashed, level.hasFlown, plane.airborne,
                                             plane.enginePower, plane.speed, g.planeParams);
-    if (hint != TakeoffHint::None) {
-        const char *hintText = TakeoffHintText(hint, g.inputState.touchUsed);
+    const float hintAgl = plane.position.y - g.planeParams.wheelHeight - GetGroundHeight(world, plane.position.x, plane.position.z);
+    const LandingHint landHint = GetLandingHint(g.screen == Screen::Playing, level.crashed, level.gateCrossed, level.hasFlown, plane.airborne,
+                                                plane.enginePower, plane.speed, hintAgl, SinkRate(plane), g.planeParams);
+    const char *hintText = hint != TakeoffHint::None ? TakeoffHintText(hint, g.inputState.touchUsed)
+                                                      : LandingHintText(landHint, g.inputState.touchUsed);
+    if (hintText[0] != '\0') {
         const int hintSize = FitFontSize(hintText, 48, GetScreenWidth() - (int)sa.left - (int)sa.right - 20);
         const int hx = (GetScreenWidth() + (int)sa.left - (int)sa.right) / 2 - MeasureText(hintText, hintSize) / 2;
         const int hy = (int)(GetScreenHeight() * 0.30f);
