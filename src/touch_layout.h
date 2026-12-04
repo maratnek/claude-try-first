@@ -8,6 +8,7 @@ struct TouchBox {
 };
 
 struct SettingsButtons {
+    TouchBox pause;
     TouchBox gfx;
     TouchBox volDown;
     TouchBox volUp;

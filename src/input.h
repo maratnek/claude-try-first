@@ -13,6 +13,7 @@ struct FlightInput {
     bool exit = false;
     bool menu = false;
     bool cycleGraphics = false;
+    bool pause = false;
     int volumeStep = 0;
 };
 
@@ -24,6 +25,7 @@ struct InputState {
     bool restartHeld = false;
     bool menuHeld = false;
     bool gfxHeld = false;
+    bool pauseHeld = false;
     bool volDownHeld = false;
     bool volUpHeld = false;
 };

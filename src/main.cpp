@@ -195,6 +195,10 @@ void UpdateFrame(Game &g) {
 #ifdef FLIGHT_DEBUG
     AutoplayInput(g.autoplay, input);
 #endif
+    if (input.pause && g.screen == Screen::Playing && !g.paused && !level.crashed) {
+        pauseRun();
+        input = FlightInput();
+    }
 
     if (IsKeyPressed(KEY_F1) || input.cycleGraphics) {
         CycleGraphicsPreset(g.gfx);
