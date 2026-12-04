@@ -129,6 +129,17 @@
     document.getElementById('rotate-hint').classList.remove('active');
   });
 
+  var focusCanvas = function () { canvas.focus({ preventScroll: true }); };
+  window.addEventListener('load', function () { window.focus(); focusCanvas(); });
+  canvas.addEventListener('pointerdown', focusCanvas);
+  document.getElementById('rotate-dismiss').addEventListener('click', focusCanvas);
+
+  // keeps the page (or the itch.io embed around it) from scrolling on game keys
+  var gameKeys = [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  window.addEventListener('keydown', function (e) {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && gameKeys.indexOf(e.key) >= 0) e.preventDefault();
+  });
+
   var fsButton = document.getElementById('fullscreen');
   var fsTarget = document.documentElement;
   var requestFs = fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen;
@@ -136,6 +147,9 @@
   if (requestFs) {
     fsButton.hidden = false;
     fsButton.addEventListener('click', function () {
+      // otherwise Space (wheel brake) and Enter (menu) would press this button again
+      fsButton.blur();
+      focusCanvas();
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       } else {
