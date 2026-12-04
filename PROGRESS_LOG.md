@@ -563,3 +563,9 @@ owner can skim what happened without digging through git log. Format:
 - Verified: Sandbox has no emcc and Conan can't install, so nothing was built locally (sources syntax-checked against raylib 5.5 headers). GitHub Actions: first push's `web` job failed (Conan provider), fix commit 6833c20 made both macOS `build` and `web` green. Not browser-tested.
 - Open: Browser test of the web build (model load, audio after first click, FPS); touch controls; iOS build; landing. Link time `-sSTACK_SIZE`/`-sINITIAL_MEMORY` accepted by CI emsdk.
 - PR: https://github.com/maratnek/claude-try-first/pull/1
+## 2026-12-04 01:20 UTC — night run
+- Did: P1 release prep, touch pause button (branch agents/2026-12-04-0120-touch-pause, stacked on #152): a PAUSE button joins the Gfx / Vol- / Vol+ row; tap it to pause, tap anywhere to resume (same as P). Shown once touch has been used, hidden on the crash and results screens. `LayoutSettingsButtons` got a `pause` box, `FlightInput` a `pause` flag. Release-relevant: closes the "touch players have no manual pause" gap noted in #152.
+- Why: no open PR covers it, and a phone player on itch.io otherwise cannot stop a run on purpose.
+- Verified: see PR body (real run, review, CI).
+- Open: awaiting owner review; narrow-screen overlap of the row with the "Graphics: ... (F1)" HUD text is not covered by a test; real phone not tried.
+- PR: PR into dev from agents/2026-12-04-0120-touch-pause (stacked on #152, merge that first)

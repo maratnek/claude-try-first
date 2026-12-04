@@ -94,7 +94,7 @@ FlightInput ReadFlightInput(InputState &state, bool endButtonsActive, bool setti
         if (endButtonsActive && CheckCollisionPointRec(p, menuRect)) menuTouched = true;
         bool onSettings = false;
         if (settingsClickable) {
-            bool pz = TouchBoxContains(settings.pause, p.x, p.y);
+            bool pz = !endButtonsActive && TouchBoxContains(settings.pause, p.x, p.y);
             bool g = TouchBoxContains(settings.gfx, p.x, p.y);
             bool d = TouchBoxContains(settings.volDown, p.x, p.y);
             bool u = TouchBoxContains(settings.volUp, p.x, p.y);
@@ -161,7 +161,7 @@ void DrawTouchOverlay(const InputState &state, bool endButtonsShown, bool settin
         SettingsButtons b = SettingsRects();
         const TouchBox boxes[] = {b.pause, b.gfx, b.volDown, b.volUp};
         const char *labels[] = {"PAUSE", gfxLabel, "Vol -", "Vol +"};
-        for (int i = 0; i < 4; i++) {
+        for (int i = endButtonsShown ? 1 : 0; i < 4; i++) {
             Rectangle r = {boxes[i].x, boxes[i].y, boxes[i].w, boxes[i].h};
             DrawRectangleRec(r, btnFill);
             DrawRectangleLinesEx(r, 2.0f, line);
