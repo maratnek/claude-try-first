@@ -12,6 +12,12 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-04 02:01 UTC — night run
+- Did: P1 Save/progress persistence (branch agents/2026-12-04-0201-preset-persist, stacked on #143): the graphics preset is now also written to `progress.cfg` / localStorage when F1 or the touch Gfx button cycles it, and the web build applies the saved preset at startup (iOS has no progress store yet, so no effect there) (before, a web player who picked High got Low again on every visit). Desktop is unchanged: it still reads its own `graphics.cfg`. About 9 lines in `src/main.cpp`. Release-relevant (itch.io returning players).
+- Why: every higher board item is already covered by an open PR or waits on the owner; this is the next unstacked-in-spirit item and touches only the startup/F1 lines next to #143's volume lines.
+- Verified: see PR body (real run result, CI result).
+- Open: awaiting owner review; merge #143 first. The web/iOS startup branch cannot run on desktop, only compile-checked; first CI web job and a browser reload are its real test.
+- PR: PR into dev from agents/2026-12-04-0201-preset-persist
 ## 2026-10-14 09:15 UTC — day run
 - Did: P1 Save/progress persistence (branch agents/2026-10-14-0915-volume-persist): the master volume (-/= keys, touch volume buttons) is saved to `progress.cfg` / localStorage on every step and applied at startup, so players keep their volume between sessions. Two lines in `src/main.cpp` using the existing `ProgressData::volume`; docs updated. Desktop graphics preset persistence is unchanged (separate `graphics.cfg`); web stays Low. Release-relevant (a returning itch.io player keeps their volume).
 - Why: board item "Save/progress persistence" still listed the volume wiring as open; small, touches no flight or controls code, no open PR covers it.

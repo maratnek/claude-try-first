@@ -152,6 +152,8 @@ void UpdateFrame(Game &g) {
         CycleGraphicsPreset(g.gfx);
         ApplyTerrainColors(world, g.gfx);
         SaveGraphicsSettings(g.gfx);
+        g.progress.preset = static_cast<int>(g.gfx.preset);
+        SaveProgress(g.progress);
     }
 
     float volumeDelta = (IsKeyPressed(KEY_EQUAL) ? 0.1f : 0.0f) - (IsKeyPressed(KEY_MINUS) ? 0.1f : 0.0f) + 0.1f * input.volumeStep;
@@ -459,6 +461,13 @@ int main() {
     InitLevel(game.level);
     game.progress = LoadProgress();
     game.masterVolume = SetMasterVolumeClamped(game.progress.volume);
+#ifdef SETTINGS_MOBILE_OR_WEB
+    // desktop keeps its own settings file; iOS has no progress store yet, so this only takes effect on web
+    if (game.progress.preset >= 0 && game.progress.preset <= 2) {
+        ApplyGraphicsPreset(game.gfx, static_cast<GraphicsPreset>(game.progress.preset));
+        ApplyTerrainColors(game.world, game.gfx);
+    }
+#endif
     if (LevelRecord *record = FindLevelRecord(game.progress, kLevel1Id)) game.level.bestTime = record->bestTime;
 
 #ifdef __EMSCRIPTEN__
