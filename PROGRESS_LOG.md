@@ -12,6 +12,13 @@ owner can skim what happened without digging through git log. Format:
 - PR: <link or branch, if one was opened>
 ```
 
+## 2026-12-04 04:15 UTC — night run
+- Did: P1 release prep (branch agents/2026-12-04-0415-landing-hint, stacked on #154): landing coach hints, same module and screen spot as the takeoff hint. After the finish gate and until the run ends: "Press S to cut power and glide down" (above 20 m with power over 30%), "Flare: ease the DOWN arrow" (under 12 m AGL sinking at 60% or more of the safe sink rate, 4.2 m/s), "Power to 0, then hold S to brake" (on the ground above 8 m/s). Touch texts differ. Nothing before the gate or after a crash.
+- Why: landing was the hardest part for players (earlier owner feedback) and the Web build gives them no hint after the gate.
+- Verified: real run (raylib 5.5 from source, Xvfb, real key input, screenshots): cut-power hint shows after the gate and not before it, roll-out hint shows for the whole roll-out and ends with the results screen, takeoff hint unchanged; 8/8 ctest. Flare NOT seen in the real game (testers could not sink at 4.2 m/s or more without crashing); it is covered by unit tests only. Touch texts unit-tested only. code-reviewer: no blockers.
+- Open: owner to check the flare hint by flying a steep approach; roll-out text says "Power to 0" even when power already is 0; `kRollOutSpeed` 8 duplicates `rolloutSpeed` in level data.
+- PR: PR into dev from agents/2026-12-04-0415-landing-hint, stacked on #154, awaiting owner review
+
 ## 2026-12-03 23:10 UTC — night run
 - Did: P1 release prep (branch agents/2026-12-03-2310-takeoff-hint): first-takeoff coach hint. While the run has not taken off, a big centred HUD line says "Hold W for engine power" (power under 50%), "Gaining speed..." (below liftoffSpeed 18 m/s), then "Press the DOWN arrow to take off"; touch texts say "Tap + for engine power" and "Drag the stick down to take off". Gone when airborne, crashed or flown. Pure function in `src/takeoff_hint.*` with `TakeoffHintTests`. No physics or controls change. Release-relevant (itch.io visitors have no tutorial).
 - Why: every other board item is covered by an open PR; new web players otherwise only get the dense status line to learn how to take off.
